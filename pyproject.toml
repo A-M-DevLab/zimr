@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zimr"
+version = "0.1.0"
+requires-python = ">=3.9"
+
+[project.scripts]
+zimr = "zimr:main"
+
+[tool.setuptools]
+py-modules = ["zimr"]
