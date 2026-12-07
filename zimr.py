@@ -1,5 +1,8 @@
 import argparse
 import subprocess
+import json
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
 
 
 def read_staged_diff() -> str:
@@ -12,20 +15,33 @@ def read_staged_diff() -> str:
     return result.stdout
 
 def review_diff(diff: str) -> str:
-    prompt = (
-        "Review this staged Git diff. In one sentence, summarize what changes. "
-        "If you see a concrete bug, explain when it would occur. "
-        "Base your review only on the diff below.\n\n"
-        + diff
+    payload = {
+        "model": "gemma4:12b",
+        "stream": False,
+        "think": False,
+        "messages": [
+            {
+                "role": "system",
+                "content": (
+                    "Review the staged Git diff. Summarize the change in one "
+                    "sentence. If you find a concrete bug, explain when it occurs. "
+                    "Base your review only on the supplied diff."
+                ),
+            },
+            {"role": "user", "content": diff},
+        ],
+    }
+    request = Request(
+        "http://localhost:11434/api/chat",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
     )
-    result = subprocess.run(
-        ["ollama", "run", "gemma4:12b"],
-        input=prompt,
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    return result.stdout.strip()
+
+    with urlopen(request, timeout=300) as response:
+        result = json.load(response)
+
+    return result["message"]["content"].strip()
 
 
 def main() -> None:
@@ -49,6 +65,12 @@ def main() -> None:
 
         print("Reviewing staged changes with gemma4:12b...", flush=True)
         print(review_diff(diff))
+    except HTTPError as exc:
+        parser.exit(1, f"zimr: Ollama returned HTTP {exc.code}: {exc.reason}\n")
+    except URLError as exc:
+        parser.exit(1, f"zimr: could not reach Ollama: {exc.reason}\n")
+    except TimeoutError:
+        parser.exit(1, "zimr: timed out waiting for Ollama's review\n")    
     except FileNotFoundError as exc:
         parser.exit(1, f"zimr: command not found: {exc.filename}\n")
     except subprocess.CalledProcessError as exc:
