@@ -2,8 +2,9 @@ import argparse
 import subprocess
 from urllib.error import HTTPError, URLError
 
-from .git import read_staged_diff
-from .reviewer import MODEL, review_diff
+from .git_adapter import read_staged_diff
+from .ollama import MODEL
+from .reviewer import review_diff
 
 
 def main() -> None:
