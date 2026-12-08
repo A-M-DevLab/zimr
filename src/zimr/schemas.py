@@ -1,4 +1,3 @@
-
 from pydantic import BaseModel, Field
 
 
@@ -13,3 +12,6 @@ class IssuePreview(BaseModel):
     draft: IssueDraft
     assignee: str | None = None
     labels: list[str] = Field(default_factory=list)
+
+class IssueTitle(BaseModel):
+    title: str = Field(min_length=1)
