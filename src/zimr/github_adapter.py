@@ -18,7 +18,7 @@ def run_gh(
     return result.stdout
 
 def get_active_account() -> str:
-    auth_user = run_gh(["api", "user", "--jq", ".login"])
+    auth_user = run_gh(["api", "user", "--jq", ".login"]).strip()
     return auth_user
 
 def resolve_repository(repo: str | None = None) -> str:
@@ -32,7 +32,7 @@ def resolve_repository(repo: str | None = None) -> str:
     return repo_info
 
 def get_assignable_users(repo: str) -> list[str]:
-    endpoint = f"https://api.github.com/repos/{repo}/assignees?per_page=100"
+    endpoint = f"repos/{repo}/assignees?per_page=100"
     args = ["api","--hostname", "github.com", "--paginate", endpoint, "--jq", ".[].login"]
     response = run_gh(args)
     return response.splitlines()
@@ -55,4 +55,22 @@ def resolve_assignee(
         )
 
     return assignee
-    
+
+def get_repo_labels(repo: str) -> list[str]:
+    endpoint = f"repos/{repo}/labels?per_page=20"
+    args = ["api","--hostname", "github.com", "--paginate", endpoint, "--jq", ".[].name"]
+    response = run_gh(args)
+    return response.splitlines()
+
+def validate_labels(repo: str, labels: list[str]) -> list[str]:  
+    if not labels:
+        return []
+
+    available_labels = get_repo_labels(repo)
+
+    invalid_labels = [label for label in labels if label not in available_labels]
+
+    if invalid_labels:
+        raise ValueError(f"Invalid labels: {invalid_labels}")
+
+    return labels
